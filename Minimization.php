@@ -419,13 +419,13 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 		                       $eventID )[$record][$eventID][$instrument . '_complete'] == '2' ) )
 		{
 			// Attempt randomization and get status (true if successful, otherwise error message).
-			$status = $this->performRando( $record );
+			list( $status, $message ) = $this->performRando( $record );
 			// If randomization failed...
 			if ( $status !== true )
 			{
 				// Save the error message to the session.
 				// This will be used on the next page load to display an alert.
-				$_SESSION['module_minimization_message'] = $status;
+				$_SESSION['module_minimization_message'] = $message;
 				// Reset the form status to incomplete (if reset option enabled).
 				if ( $this->getProjectSetting( 'rando-submit-status-reset' ) )
 				{
@@ -633,7 +633,7 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 				$testRunStatus['current_record'] = $testRecord;
 				$this->setProjectSetting( 'testrun-status', json_encode( $testRunStatus ) );
 				// Perform randomization.
-				$randoResult = $this->performRando( $testRecord );
+				list( $randoResult ) = $this->performRando( $testRecord );
 				if ( $randoResult !== true )
 				{
 					// Exit here if a randomization could not be performed.
@@ -844,7 +844,7 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 		{
 			// If the randomization event and/or field are not defined, treat randomization as
 			// disabled. Therefore this message is not written to the log.
-			return $this->tt('rando_msg_not_enable');
+			return [ false, $this->tt('rando_msg_not_enable') ];
 		}
 
 
@@ -858,7 +858,7 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 		if ( $randoLogic != '' && ! \REDCap::evaluateLogic( $randoLogic, $this->getProjectId(),
 		                                                    $newRecordID, $randoEvent ) )
 		{
-			return $this->logRandoFailure( $this->tt('rando_msg_logic'), $newRecordID );
+			return [ false, $this->logRandoFailure( $this->tt('rando_msg_logic'), $newRecordID ) ];
 		}
 
 
@@ -873,8 +873,8 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 		if ( ! isset( $listRecords[$newRecordID] ) ||
 		     $listRecords[$newRecordID][$randoEvent][$randoField] != '' )
 		{
-			return $this->logRandoFailure( $this->tt('rando_msg_performed'),
-			                               $newRecordID );
+			return [ false, $this->logRandoFailure( $this->tt('rando_msg_performed'),
+			                                        $newRecordID ) ];
 		}
 		$infoNewRecord = $listRecords[$newRecordID];
 
@@ -895,8 +895,8 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 				$irStratField = $listIRStratFields[$i];
 				if ( $manualCode === false && $infoNewRecord[$irStratEvent][$irStratField] == '' )
 				{
-					return $this->logRandoFailure( $this->tt( 'rando_msg_field_missing',
-					                                          $irStratField ), $newRecordID );
+					return [ false, $this->logRandoFailure( $this->tt( 'rando_msg_field_missing',
+					                                              $irStratField ), $newRecordID ) ];
 				}
 				$listIRStratValues[$irStratEvent][$irStratField] =
 						$infoNewRecord[$irStratEvent][$irStratField];
@@ -919,8 +919,8 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 				$stratField = $listStratFields[$i];
 				if ( $manualCode === false && $infoNewRecord[$stratEvent][$stratField] == '' )
 				{
-					return $this->logRandoFailure( $this->tt( 'rando_msg_strat_missing',
-					                                          $stratField ), $newRecordID );
+					return [ false, $this->logRandoFailure( $this->tt( 'rando_msg_strat_missing',
+					                                                $stratField ), $newRecordID ) ];
 				}
 				$listStratValues[$stratEvent][$stratField] =
 						$infoNewRecord[$stratEvent][$stratField];
@@ -1012,8 +1012,8 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 		}
 		if ( $manualCode === false && $minMode < 0 )
 		{
-			return $this->logRandoFailure( $this->tt( 'rando_msg_mmode_missing', $modeField ),
-			                               $newRecordID );
+			return [ false, $this->logRandoFailure( $this->tt( 'rando_msg_mmode_missing',
+			                                                   $modeField ), $newRecordID ) ];
 		}
 
 
@@ -1045,8 +1045,8 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 			$minValue = $infoNewRecord[$minEvent][$minField];
 			if ( $manualCode === false && $minValue == '' )
 			{
-				return $this->logRandoFailure( $this->tt( 'rando_msg_minim_missing', $minField ),
-				                               $newRecordID );
+				return [ false, $this->logRandoFailure( $this->tt( 'rando_msg_minim_missing',
+				                                                   $minField ), $newRecordID ) ];
 			}
 			$listNewMinValues[$minEvent][$minField] = $minValue;
 		}
@@ -1296,7 +1296,8 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 				// If false returned, a pack could not be assigned.
 				if ( $infoPack === false )
 				{
-					return $this->logRandoFailure( $this->tt( 'rando_msg_no_pack' ), $newRecordID );
+					return [ false, $this->logRandoFailure( $this->tt( 'rando_msg_no_pack' ),
+					                                        $newRecordID ) ];
 				}
 				$packID = $infoPack['packID'];
 				$randoCode = $infoPack['randoCode'];
@@ -1477,7 +1478,8 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 		                                 'exportDataAccessGroups' => true ] );
 		if ( $checkData[$newRecordID][$randoEvent][$randoField] != '' )
 		{
-			return $this->logRandoFailure( $this->tt('rando_msg_performed'), $newRecordID );
+			return [ false, $this->logRandoFailure( $this->tt('rando_msg_performed'),
+			                                        $newRecordID ) ];
 		}
 
 
@@ -1507,15 +1509,15 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 		}
 		if ( count( $result['errors'] ) > 0 )
 		{
-			return $this->logRandoFailure( $this->tt('rando_save_error') . ":\n" .
-			                               implode( "\n", $result['errors'] ), $newRecordID );
+			return [ false, $this->logRandoFailure( $this->tt('rando_save_error') . ":\n" .
+			                                   implode( "\n", $result['errors'] ), $newRecordID ) ];
 		}
 		\REDCap::logEvent( $this->tt('log_success'),
 		                   ( $randoField .
 		                     ( $dateField == '' ? '' : "\n$dateField" ) .
 		                     ( $bogusField == '' ? '' : "\n$bogusField" ) .
 		                     ( $diagField == '' ? '' : "\n$diagField" ) .
-		                     ( $packField == '' ? '' : "\n$packField" ) ),
+		                     ( $packField == '' ? '' : "\n$packField = '$packID'" ) ),
 		                   null, $newRecordID, $randoEvent, $this->getProjectId() );
 		// Store extra pack data.
 		if ( ! empty( $packExtraData ) )
@@ -1526,7 +1528,7 @@ class Minimization extends \ExternalModules\AbstractExternalModule
 			                   'normal', 'YMD', 'flat');
 		}
 		$this->dbReleaseLock();
-		return true;
+		return [ true, $packExtraData ];
 	}
 
 

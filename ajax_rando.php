@@ -30,7 +30,7 @@ if ( isset( $_POST['manualcode'] ) && $module->canManualRando() )
 
 // Attempt the randomization. This will return boolean true if successful, or a string containing
 // an error message if unsuccessful.
-$status = $module->performRando( $record, $manualCode );
+list( $status, $extraData ) = $module->performRando( $record, $manualCode );
 if ( $status === true )
 {
 	// Retrieve the saved randomization values for the record, and output the values and allocation
@@ -52,7 +52,16 @@ if ( $status === true )
 	$metadata = \REDCap::getDataDictionary( 'array', false, [ $randoField, $dateField, $bogusField,
 	                                                          $diagField, $packField ] );
 	$form = $metadata[$randoField]['form_name'];
-	foreach ( [ $randoField, $dateField, $bogusField, $diagField ] as $fieldName )
+	foreach ( [ $randoField, $dateField, $bogusField, $diagField, $packField ] as $fieldName )
+	{
+		if ( $fieldName != '' && $metadata[$fieldName]['form_name'] == $form )
+		{
+			$return['data'][$fieldName] =
+				$module->escapeHTML( \REDCap::getData( 'array', $record, $fieldName, $randoEvent
+				                                           )[$record][$randoEvent][$fieldName] );
+		}
+	}
+	foreach ( $extraData as $fieldName => $fieldValue )
 	{
 		if ( $fieldName != '' && $metadata[$fieldName]['form_name'] == $form )
 		{
@@ -69,7 +78,7 @@ else
 	// Randomization was unsuccessful. The unsuccessful status and the error message (message
 	// contained in $status variable) are output.
 	$return['status'] = false;
-	$return['message'] = $module->escapeHTML( $status );
+	$return['message'] = $module->escapeHTML( $extraData );
 }
 
 // Perform the data output.
